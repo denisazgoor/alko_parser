@@ -27,17 +27,17 @@ class AlkotekaSpider(scrapy.Spider):
                 'RPC': product.get('uuid'),
                 'url': product.get('product_url'),
                 'title': product.get('name'),
-                'marketing_tags': [product.get('filter_labels')[num]['title'] for num in range(len(product.get('filter_labels')) - 1)],
+                'marketing_tags': [product.get('filter_labels')[num]['title'] for num in range(len(product.get('filter_labels')))],
                 'brand': product.get('slug').split('-')[0].capitalize(),
-                'section': [product.get('category')['parent']['name'], product.get('category')['name']],  # Иерархия разделов, например: ['Игрушки', 'Развивающие и интерактивные игрушки', 'Интерактивные игрушки'],
+                'section': [product.get('category')['parent']['name'], product.get('category')['name']],
                 'price_data': {
-                                "current": round(float(product.get('price')), 2),  # Цена со скидкой, если скидки нет то = original.
-                                "original": None if product.get('prev_price') is None else round(float(product.get('prev_price')), 2),  # Оригинальная цена.
-                                "sale_tag": f"Скидка {round(float((product.get('prev_price') / float(product.get('price')) - 1) * 100), 2) if product.get('prev_price') is not None else 0} %",  # Если есть скидка на товар то необходимо вычислить процент скидки и записать формате: "Скидка {discount_percentage}%".
+                                "current": round(float(product.get('price')), 2),
+                                "original": None if product.get('prev_price') is None else round(float(product.get('prev_price')), 2),
+                                "sale_tag": f"Скидка {round(float((product.get('prev_price') / float(product.get('price')) - 1) * 100), 2) if product.get('prev_price') is not None else 0} %",
                             },
                 'stock': {
-                            "in_stock": False if product.get('quantity') == 0 else True,  # Есть товар в наличии в магазине или нет.
-                            "count": product.get('quantity'),  # Если есть возможность получить информацию о количестве оставшегося товара в наличии, иначе 0.
+                            "in_stock": False if product.get('quantity') == 0 else True,
+                            "count": product.get('quantity'),
                         },
                 'assets': {
                             "main_image": product.get('image_url'),  # Ссылка на основное изображение товара.
@@ -45,15 +45,17 @@ class AlkotekaSpider(scrapy.Spider):
                             "view360": [product.get('image_url'), ],  # Список ссылок на изображения в формате 360.
                             "video": ["str"]  # Список ссылок на видео/видеообложки товара.
                         },
-                # 'metadata': {
-                #             "__description": "str",  # Описание товара
-                #             "KEY": "str",
-                #             "KEY": "str",
-                #             "KEY": "str"
-                #             # Также в metadata необходимо добавить все характеристики товара которые могут быть на странице.
-                #             # Например: Артикул, Код товара, Цвет, Объем, Страна производитель и т.д.
-                #             # Где KEY - наименование характеристики.
-                #         },
+                'metadata': {
+                            "uuid": product.get('uuid'),
+                            "vendor_code": product.get('vendor_code'),
+                            "name": product.get('name'),
+                            "subname": product.get('subname'),
+                            "status": product.get('status'),
+                            "quantity_total": product.get('quantity_total'),
+                            # Также в metadata необходимо добавить все характеристики товара которые могут быть на странице.
+                            # Например: Артикул, Код товара, Цвет, Объем, Страна производитель и т.д.
+                            # Где KEY - наименование характеристики.
+                        },
                 'variants': 1 if len(product.get('filter_labels')[0]['values']) == 2 else len(product.get('filter_labels')[0]['values']),      # Кол-во вариантов у товара в карточке (За вариант считать только цвет или объем/масса. Размер у одежды или обуви варинтами не считаются).
             }
 
