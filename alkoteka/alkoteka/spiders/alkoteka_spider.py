@@ -8,8 +8,8 @@ class AlkotekaSpider(scrapy.Spider):
     allowed_domains = ['alkoteka.com']
     start_urls = [
         # 'https://alkoteka.com/web-api/v1/product?city_uuid=4a70f9e0-46ae-11e7-83ff-00155d026416&page=1&per_page=20&root_category_slug=vino',
-        'https://alkoteka.com/web-api/v1/product?city_uuid=4a70f9e0-46ae-11e7-83ff-00155d026416&page=1&per_page=20&root_category_slug=krepkiy-alkogol',
-        # 'https://alkoteka.com/web-api/v1/product?city_uuid=4a70f9e0-46ae-11e7-83ff-00155d026416&page=1&per_page=20&root_category_slug=slaboalkogolnye-napitki-2',
+        # 'https://alkoteka.com/web-api/v1/product?city_uuid=4a70f9e0-46ae-11e7-83ff-00155d026416&page=1&per_page=20&root_category_slug=krepkiy-alkogol',
+        'https://alkoteka.com/web-api/v1/product?city_uuid=4a70f9e0-46ae-11e7-83ff-00155d026416&page=1&per_page=20&root_category_slug=slaboalkogolnye-napitki-2',
     ]
 
     def parse(self, response):
@@ -27,7 +27,7 @@ class AlkotekaSpider(scrapy.Spider):
                 'RPC': product.get('uuid'),
                 'url': product.get('product_url'),
                 'title': product.get('name'),
-                'marketing_tags': ["str"],  # Список маркетинговых тэгов, например: ['Популярный', 'Акция', 'Подарок']. Если тэг представлен в виде изображения собирать его не нужно.,
+                'marketing_tags': [product.get('filter_labels')[num]['title'] for num in range(len(product.get('filter_labels')) - 1)],
                 'brand': product.get('slug').split('-')[0].capitalize(),
                 'section': [product.get('category')['parent']['name'], product.get('category')['name']],  # Иерархия разделов, например: ['Игрушки', 'Развивающие и интерактивные игрушки', 'Интерактивные игрушки'],
                 'price_data': {
