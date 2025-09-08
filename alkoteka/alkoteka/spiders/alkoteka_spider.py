@@ -27,9 +27,9 @@ class AlkotekaSpider(scrapy.Spider):
                 'RPC': product.get('uuid'),
                 'url': product.get('product_url'),
                 'title': product.get('name'),
-                'marketing_tags': [],
+                'marketing_tags': ["str"],  # Список маркетинговых тэгов, например: ['Популярный', 'Акция', 'Подарок']. Если тэг представлен в виде изображения собирать его не нужно.,
                 'brand': product.get('slug').split('-')[0].capitalize(),
-                'section': [],
+                'section': [product.get('category')['parent']['name'], product.get('category')['name']],  # Иерархия разделов, например: ['Игрушки', 'Развивающие и интерактивные игрушки', 'Интерактивные игрушки'],
                 'price_data': {
                                 "current": round(float(product.get('price')), 2),  # Цена со скидкой, если скидки нет то = original.
                                 "original": None if product.get('prev_price') is None else round(float(product.get('prev_price')), 2),  # Оригинальная цена.
