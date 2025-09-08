@@ -52,9 +52,7 @@ class AlkotekaSpider(scrapy.Spider):
                             "subname": product.get('subname'),
                             "status": product.get('status'),
                             "quantity_total": product.get('quantity_total'),
-                            # Также в metadata необходимо добавить все характеристики товара которые могут быть на странице.
-                            # Например: Артикул, Код товара, Цвет, Объем, Страна производитель и т.д.
-                            # Где KEY - наименование характеристики.
+                            "color": product.get('action_labels')[0]['color'],
                         },
                 'variants': 1 if len(product.get('filter_labels')[0]['values']) == 2 else len(product.get('filter_labels')[0]['values']),      # Кол-во вариантов у товара в карточке (За вариант считать только цвет или объем/масса. Размер у одежды или обуви варинтами не считаются).
             }
