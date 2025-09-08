@@ -55,17 +55,6 @@ class AlkotekaSpider(scrapy.Spider):
                 #             # Где KEY - наименование характеристики.
                 #         },
                 'variants': 1 if len(product.get('filter_labels')[0]['values']) == 2 else len(product.get('filter_labels')[0]['values']),      # Кол-во вариантов у товара в карточке (За вариант считать только цвет или объем/масса. Размер у одежды или обуви варинтами не считаются).
-
-                # 'uuid': product.get('uuid'),
-                # 'name': product.get('name'),
-                # 'slug': product.get('slug'),
-                # 'category_slug': product.get('category_slug'),
-                # 'price': product.get('price'),
-                # 'vendor_code': product.get('vendor_code'),
-                # 'subname': product.get('subname'),
-                # 'new': product.get('new'),
-                # 'recomended': product.get('recomended'),
-                # 'available': product.get('available'),
             }
 
             # Извлекаем фильтры (характеристики)
