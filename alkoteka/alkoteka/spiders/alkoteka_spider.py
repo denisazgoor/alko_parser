@@ -42,12 +42,13 @@ class AlkotekaSpider(scrapy.Spider):
 
             yield item
 
-        # Проверяем, есть ли следующая страница
-        meta = data.get('meta', {})
-        current_page = meta.get('current_page', 1)
-        total_pages = meta.get('total_pages', 1)
-
-        if current_page < total_pages:
-            next_page = current_page + 1
-            next_url = f'https://alkoteka.com/web-api/v1/product?city_uuid=4a70f9e0-46ae-11e7-83ff-00155d026416&page={next_page}&per_page=20&root_category_slug=vino'
-            yield scrapy.Request(next_url, callback=self.parse)
+        # # Проверяем, есть ли следующая страница
+        # meta = data.get('meta', {})
+        # current_page = meta.get('current_page', 1)
+        # # total = meta.get('total', 1)
+        # total = 6
+        #
+        # if current_page < total:
+        #     next_page = current_page + 1
+        #     next_url = f'https://alkoteka.com/web-api/v1/product?city_uuid=4a70f9e0-46ae-11e7-83ff-00155d026416&page={next_page}&per_page=20&root_category_slug=vino'
+        #     yield scrapy.Request(next_url, callback=self.parse)
