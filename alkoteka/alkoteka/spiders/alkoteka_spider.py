@@ -7,73 +7,98 @@ class AlkotekaSpider(scrapy.Spider):
     name = 'alkoteka'
     allowed_domains = ['alkoteka.com']
     start_urls = [
-        # 'https://alkoteka.com/web-api/v1/product?city_uuid=4a70f9e0-46ae-11e7-83ff-00155d026416&page=1&per_page=20&root_category_slug=vino',
-        # 'https://alkoteka.com/web-api/v1/product?city_uuid=4a70f9e0-46ae-11e7-83ff-00155d026416&page=1&per_page=20&root_category_slug=krepkiy-alkogol',
+        'https://alkoteka.com/web-api/v1/product?city_uuid=4a70f9e0-46ae-11e7-83ff-00155d026416&page=1&per_page=20&root_category_slug=vino',
+        'https://alkoteka.com/web-api/v1/product?city_uuid=4a70f9e0-46ae-11e7-83ff-00155d026416&page=1&per_page=20&root_category_slug=krepkiy-alkogol',
         'https://alkoteka.com/web-api/v1/product?city_uuid=4a70f9e0-46ae-11e7-83ff-00155d026416&page=1&per_page=20&root_category_slug=slaboalkogolnye-napitki-2',
     ]
 
-    def parse(self, response):
+    # Фиксированное количество страниц для парсинга
+    MAX_PAGES = 7
+
+    def parse(self, response: scrapy.http.Response):
         # Преобразуем JSON-ответ в словарь Python
         data = json.loads(response.text)
 
+        # Извлекаем категорию из URL
+        try:
+            if 'root_category_slug=' not in response.url:
+                raise ValueError("Параметр 'root_category_slug' отсутствует в URL")
+
+            category_slug = response.url.split('root_category_slug=')[1].split('&')[0]
+        except (IndexError, ValueError) as e:
+            self.logger.error(f"Ошибка при извлечении категории из URL: {response.url}. Ошибка: {e}")
+            return
+
+        category_name = self.get_category_name(category_slug)
+
+        # Добавляем категорию как отдельную строку
+        yield {
+            'category': category_name,
+            'type': 'category_header'  # Метка для обозначения строки с категорией
+        }
+
         # Извлекаем список товаров
         products = data.get('results', [])
-        # discount_percentage =
-
         for product in products:
             # Извлекаем основные данные о товаре
             item = {
-                'timestamp': datetime.now(),
+                'timestamp': datetime.now().isoformat(),
                 'RPC': product.get('uuid'),
                 'url': product.get('product_url'),
                 'title': product.get('name'),
-                'marketing_tags': [product.get('filter_labels')[num]['title'] for num in range(len(product.get('filter_labels')))],
-                'brand': product.get('slug').split('-')[0].capitalize(),
-                'section': [product.get('category')['parent']['name'], product.get('category')['name']],
+                'marketing_tags': [label['title'] for label in product.get('filter_labels', [])],
+                'brand': product.get('slug', '').split('-')[0].capitalize(),
+                'section': [
+                    product.get('category', {}).get('parent', {}).get('name'),
+                    product.get('category', {}).get('name')
+                ],
                 'price_data': {
-                                "current": round(float(product.get('price')), 2),
-                                "original": None if product.get('prev_price') is None else round(float(product.get('prev_price')), 2),
-                                "sale_tag": f"Скидка {round(float((product.get('prev_price') / float(product.get('price')) - 1) * 100), 2) if product.get('prev_price') is not None else 0} %",
-                            },
+                    "current": round(float(product.get('price', 0)), 2),
+                    "original": round(float(product.get('prev_price', 0)), 2) if product.get('prev_price') else None,
+                    "sale_tag": f"Скидка {round(((float(product.get('prev_price', 0)) - float(product.get('price', 0))) / float(product.get('prev_price', 0))) * 100, 2)} %" if product.get('prev_price') else "Скидка 0 %",
+                },
                 'stock': {
-                            "in_stock": False if product.get('quantity') == 0 else True,
-                            "count": product.get('quantity'),
-                        },
+                    "in_stock": product.get('quantity', 0) > 0,
+                    "count": product.get('quantity', 0),
+                },
                 'assets': {
-                            "main_image": product.get('image_url'),  # Ссылка на основное изображение товара.
-                            "set_images": [product.get('image_url'), ],  # Список ссылок на все изображения товара.
-                            "view360": [product.get('image_url'), ],  # Список ссылок на изображения в формате 360.
-                            "video": ["str"]  # Список ссылок на видео/видеообложки товара.
-                        },
+                    "main_image": product.get('image_url'),  # Ссылка на основное изображение товара.
+                    "set_images": [product.get('image_url')] if product.get('image_url') else [],  # Список ссылок на все изображения товара.
+                    "view360": [],
+                    "video": [],
+                },
                 'metadata': {
-                            "uuid": product.get('uuid'),
-                            "vendor_code": product.get('vendor_code'),
-                            "name": product.get('name'),
-                            "subname": product.get('subname'),
-                            "status": product.get('status'),
-                            "quantity_total": product.get('quantity_total'),
-                            "color": product.get('action_labels')[0]['color'],
-                        },
-                'variants': 1 if len(product.get('filter_labels')[0]['values']) == 2 else len(product.get('filter_labels')[0]['values']),      # Кол-во вариантов у товара в карточке (За вариант считать только цвет или объем/масса. Размер у одежды или обуви варинтами не считаются).
+                    "uuid": product.get('uuid'),
+                    "vendor_code": product.get('vendor_code'),
+                    "name": product.get('name'),
+                    "subname": product.get('subname'),
+                    "status": product.get('status'),
+                    "quantity_total": product.get('quantity_total'),
+                    "color": product.get('action_labels', [{}])[0].get('color'),
+                },
+                'variants': len(product.get('filter_labels', [{}])[0].get('values', [])),
+                'category': category_name,  # Добавляем категорию в каждый товар
             }
-
-            # Извлекаем фильтры (характеристики)
-            filters = product.get('filters', [])
-            for filter_item in filters:
-                code = filter_item.get('code')
-                value = filter_item.get('value')
-                if code and value:
-                    item[code] = value
 
             yield item
 
-        # # Проверяем, есть ли следующая страница
-        # meta = data.get('meta', {})
-        # current_page = meta.get('current_page', 1)
-        # # total = meta.get('total', 1)
-        # total = 6
-        #
-        # if current_page < total:
-        #     next_page = current_page + 1
-        #     next_url = f'https://alkoteka.com/web-api/v1/product?city_uuid=4a70f9e0-46ae-11e7-83ff-00155d026416&page={next_page}&per_page=20&root_category_slug=vino'
-        #     yield scrapy.Request(next_url, callback=self.parse)
+        # Проверяем, есть ли следующая страница
+        meta = data.get('meta', {})
+        current_page = meta.get('current_page', 1)
+        self.logger.info(f"Current_page: {current_page}, Max_pages: {self.MAX_PAGES}")
+
+        if current_page < self.MAX_PAGES:
+            next_page = current_page + 1
+            next_url = response.url.split('&page=')[0] + f'&page={next_page}&per_page=20&root_category_slug={category_slug}'
+            self.logger.info(f"Requesting next page: {next_url}")
+            yield scrapy.Request(next_url, callback=self.parse)
+
+    def get_category_name(self, category_slug):
+        """Преобразует slug категории в читаемое название."""
+        category_mapping = {
+            'vino': 'Вино',
+            'krepkiy-alkogol': 'Крепкий алкоголь',
+            'slaboalkogolnye-napitki-2': 'Слабоалкогольные напитки',
+        }
+        return category_mapping.get(category_slug, category_slug.capitalize())
+
